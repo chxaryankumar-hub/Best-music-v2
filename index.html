@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050508" />
+  <title>CHX PulseStream Pro - Full HQ Music</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      background: radial-gradient(circle at top right, #1e1035 0%, #07080f 45%, #040508 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    .glass-header {
+      background: rgba(7, 8, 15, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .glass-player {
+      background: linear-gradient(135deg, rgba(24, 24, 38, 0.94), rgba(12, 13, 22, 0.98));
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid rgba(168, 85, 247, 0.25);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+    }
+    .track-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.2s ease;
+    }
+    .track-card:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(168, 85, 247, 0.35);
+    }
+    .track-card.active-track {
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.16), rgba(236, 72, 153, 0.08));
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .chip-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #e879f9;
+      cursor: pointer;
+      box-shadow: 0 0 10px #d946ef;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spinning { animation: spinSlow 14s linear infinite; }
+  </style>
+</head>
+<body class="pb-44 select-none">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 glass-header px-4 pt-4 pb-3">
+    <div class="max-w-2xl mx-auto">
+      <div class="flex items-center justify-between mb-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 via-fuchsia-500 to-amber-400 flex items-center justify-center text-white shadow-lg shadow-purple-500/30">
+            <i class="fa-solid fa-wave-square text-sm"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight leading-none">
+              Pulse<span class="bg-gradient-to-r from-fuchsia-400 to-amber-300 bg-clip-text text-transparent">Stream</span>
+            </h1>
+            <p class="text-[10px] text-slate-400 font-medium mt-0.5">Full HQ Songs • Non-Stop Background</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="latencyBadge" class="hidden text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            0.8s
+          </span>
+          <span id="apiBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">
+            Full HQ Mode
+          </span>
+        </div>
+      </div>
+
+      <!-- Search Box -->
+      <div class="relative mb-3">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-slate-400 text-sm"></i>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search any full song, artist, mood..."
+          class="w-full bg-white/[0.06] text-white placeholder-slate-400 pl-11 pr-10 py-3 rounded-2xl border border-white/10 focus:outline-none focus:border-fuchsia-500 focus:bg-white/[0.09] text-sm transition"
+        />
+        <button id="clearBtn" class="hidden absolute right-3.5 top-3 text-slate-400 hover:text-white">
+          <i class="fa-solid fa-circle-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs: Discover vs Liked Playlist -->
+      <div class="flex items-center gap-2">
+        <button id="tabSearch" onclick="switchTab('search')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white shadow-md shadow-purple-600/25 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-fire"></i> Explore Songs
+        </button>
+        <button id="tabLiked" onclick="switchTab('liked')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-white/[0.05] text-slate-300 border border-white/10 hover:bg-white/10 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-heart text-rose-400"></i> My Playlist (<span id="likedCount">0</span>)
+        </button>
+      </div>
+
+      <!-- Quick Genre / Mood Chips -->
+      <div id="moodChips" class="flex items-center gap-2 overflow-x-auto chip-scroll pt-3 pb-0.5">
+        <button onclick="quickSearch('Arijit Singh hits')" class="shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-purple-500/25 border border-white/10 text-slate-200 transition">Arijit Singh</button>
+        <button onclick="quickSearch('Punjabi trending')" class="shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-purple-500/25 border border-white/10 text-slate-200 transition">Punjabi Hits</button>
+        <button onclick="quickSearch('Bollywood romantic')" class="shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-purple-500/25 border border-white/10 text-slate-200 transition">Romantic</button>
+        <button onclick="quickSearch('Phonk driving bass')" class="shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-purple-500/25 border border-white/10 text-slate-200 transition">Car Driving</button>
+        <button onclick="quickSearch('Lofi chill hindi')" class="shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-purple-500/25 border border-white/10 text-slate-200 transition">Lofi Chill</button>
+        <button onclick="quickSearch('English pop hits')" class="shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-purple-500/25 border border-white/10 text-slate-200 transition">Global Pop</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sub-header Status & Play All Button -->
+  <div class="max-w-2xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between">
+    <span id="statusText" class="text-xs text-slate-400 font-medium">Loading full songs...</span>
+    <button id="playAllBtn" onclick="playAllCurrent()" class="hidden text-xs font-bold px-3 py-1.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 hover:bg-fuchsia-500/30 transition flex items-center gap-1.5">
+      <i class="fa-solid fa-play text-[10px]"></i> Play All
+    </button>
+  </div>
+
+  <!-- Main Tracks Container -->
+  <main class="max-w-2xl mx-auto px-4 pt-2">
+    <div id="resultsContainer" class="space-y-2.5"></div>
+  </main>
+
+  <!-- Full Screen Now Playing Modal -->
+  <div id="fullPlayerModal" class="fixed inset-0 z-50 bg-[#06070d]/95 backdrop-blur-2xl hidden flex-col justify-between p-6">
+    <div class="max-w-md mx-auto w-full flex items-center justify-between">
+      <button onclick="toggleFullPlayer(false)" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white">
+        <i class="fa-solid fa-chevron-down"></i>
+      </button>
+      <span class="text-xs font-bold uppercase tracking-widest text-fuchsia-400">Now Playing • Full HQ</span>
+      <button id="modalLikeBtn" onclick="toggleCurrentSongLike()" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-lg">
+        <i class="fa-regular fa-heart text-white"></i>
+      </button>
+    </div>
+
+    <div class="max-w-md mx-auto w-full flex flex-col items-center text-center my-auto">
+      <div class="relative mb-7">
+        <div class="absolute -inset-2 rounded-full bg-gradient-to-tr from-purple-600 to-amber-400 blur-xl opacity-40"></div>
+        <img id="modalCover" src="" alt="Album Art" class="relative w-60 h-60 rounded-full object-cover border-4 border-white/10 shadow-2xl" />
+      </div>
+      <h2 id="modalTitle" class="text-xl font-extrabold text-white line-clamp-1 px-4">Song Title</h2>
+      <p id="modalArtist" class="text-sm text-slate-400 mt-1 line-clamp-1 px-4">Artist Name</p>
+      <span id="modalSource" class="mt-2 text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-fuchsia-300">Full 320kbps</span>
+    </div>
+
+    <div class="max-w-md mx-auto w-full space-y-5 pb-4">
+      <div>
+        <input type="range" id="modalSeekBar" value="0" max="100" class="w-full h-1.5 bg-white/15 rounded-lg appearance-none cursor-pointer" />
+        <div class="flex justify-between text-xs text-slate-400 font-mono mt-1.5">
+          <span id="modalCurrentTime">0:00</span>
+          <span id="modalDuration">0:00</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-2">
+        <button id="shuffleBtn" onclick="toggleShuffle()" class="text-slate-400 hover:text-white text-lg transition" title="Shuffle">
+          <i class="fa-solid fa-shuffle"></i>
+        </button>
+        <button onclick="playPrev()" class="text-white text-2xl active:scale-90 transition">
+          <i class="fa-solid fa-backward-step"></i>
+        </button>
+        <button id="modalPlayBtn" onclick="togglePlayPause()" class="w-16 h-16 rounded-full bg-gradient-to-tr from-purple-600 to-fuchsia-500 text-white flex items-center justify-center text-2xl shadow-xl shadow-fuchsia-500/30 active:scale-95 transition">
+          <i class="fa-solid fa-play" id="modalPlayIcon"></i>
+        </button>
+        <button onclick="playNext()" class="text-white text-2xl active:scale-90 transition">
+          <i class="fa-solid fa-forward-step"></i>
+        </button>
+        <button id="repeatBtn" onclick="toggleRepeat()" class="text-slate-400 hover:text-white text-lg transition" title="Repeat">
+          <i class="fa-solid fa-repeat"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Native Audio Element -->
+  <audio id="audioPlayer" preload="auto" crossorigin="anonymous"></audio>
+
+  <!-- Floating Mini Player Bar -->
+  <div id="playerBar" class="fixed bottom-0 left-0 right-0 glass-player z-40 px-4 pt-2 pb-3.5 transition-transform duration-300 translate-y-full">
+    <div class="max-w-2xl mx-auto">
+      <div class="flex items-center gap-2 text-[10px] text-slate-400 font-mono mb-2">
+        <span id="currentTime">0:00</span>
+        <input type="range" id="seekBar" value="0" max="100" class="w-full h-1 bg-white/15 rounded-lg appearance-none cursor-pointer" />
+        <span id="duration">0:00</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <div onclick="toggleFullPlayer(true)" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+          <img id="playerCover" src="https://via.placeholder.com/150" alt="Cover" class="w-12 h-12 rounded-xl object-cover bg-slate-800 shadow-md shrink-0" />
+          <div class="min-w-0 flex-1">
+            <h4 id="playerTitle" class="text-sm font-bold text-white truncate">Select a song</h4>
+            <p id="playerArtist" class="text-xs text-slate-400 truncate">Artist</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="miniLikeBtn" onclick="toggleCurrentSongLike()" class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-base">
+            <i class="fa-regular fa-heart text-slate-300"></i>
+          </button>
+          <button onclick="playPrev()" class="text-slate-300 hover:text-white text-base px-1">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+          <button onclick="togglePlayPause()" class="w-11 h-11 rounded-full bg-gradient-to-tr from-purple-600 to-fuchsia-500 text-white flex items-center justify-center text-base shadow-lg shadow-fuchsia-500/30 active:scale-95 transition">
+            <i class="fa-solid fa-play" id="playIcon"></i>
+          </button>
+          <button onclick="playNext()" class="text-slate-300 hover:text-white text-base px-1">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
